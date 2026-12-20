@@ -229,6 +229,15 @@ function addMessage(role, html) {
   return row.querySelector(".bubble");
 }
 
+function tidyMath(md) {
+  // Công thức kiểu LaTeX "$O(N^2)$" -> "O(N²)" cho dễ đọc (bỏ qua khối code)
+  const sup = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "n": "ⁿ" };
+  return md.split(/(```[\s\S]*?```)/).map((part, i) => i % 2 ? part :
+    part.replace(/\$([^$\n]{1,80})\$/g, (m, f) => f
+      .replace(/\\log/g, "log").replace(/\\times|\\cdot/g, "×").replace(/\\le(q)?/g, "≤").replace(/\\ge(q)?/g, "≥")
+      .replace(/\^\{?([0-9n])\}?/g, (x, d) => sup[d]))).join("");
+}
+
 function prettyTitle(t) {
   // Tên tệp -> tên dễ đọc: "Chuong_05_Mang-Con Tro" -> "Giáo trình C++ · Chương 05 · Mang-Con Tro"
   t = String(t || "");
@@ -243,7 +252,7 @@ function escapeHtml(s) {
 
 function renderAnswer(bubble, data) {
   const id = "a" + Math.random().toString(36).slice(2, 8);
-  let html = DOMPurify.sanitize(marked.parse(data.answer || ""));
+  let html = DOMPurify.sanitize(marked.parse(tidyMath(data.answer || "")));
   // [1] -> nút trích dẫn bấm được (không đổi chỉ số mảng như a[1] trong khối mã).
   html = html.replace(/(?<!\w)\[(\d{1,2})\](?![^<]*<\/code>)/g,
     (m, n) => `<button class="cite" data-target="${id}-${n}" type="button">${n}</button>`);
