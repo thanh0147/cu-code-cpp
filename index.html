@@ -8,10 +8,10 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦉</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/atom-one-light.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/atom-one-light.min.css">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/lib/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
 <style>
   :root {
     --bg: #fffaf0;
@@ -200,7 +200,7 @@ const TOPICS = [
   ["🏛️ Lớp & đối tượng", "Hàm xây dựng (constructor) có đặc điểm gì?"],
   ["🧬 Kế thừa", "Kế thừa trong C++ là gì? Cho ví dụ."],
   ["👣 Hai con trỏ", "Kỹ thuật hai con trỏ dùng để làm gì?"],
-  ["🪟 Cửa sổ trượt", "Kỹ thuật cửa sổ trượt là gì? Cho ví dụ."],
+  ["📏 Cửa sổ trượt", "Kỹ thuật cửa sổ trượt là gì? Cho ví dụ."],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -222,11 +222,19 @@ function addMessage(role, html) {
   $("welcome")?.remove();
   const row = document.createElement("div");
   row.className = `msg ${role}`;
-  row.innerHTML = `<div class="avatar">${role === "bot" ? "🦉" : "🧑‍🎓"}</div><div class="bubble"></div>`;
+  row.innerHTML = `<div class="avatar">${role === "bot" ? "🦉" : "🎒"}</div><div class="bubble"></div>`;
   row.querySelector(".bubble").innerHTML = html;
   $("messages").appendChild(row);
   $("messages").scrollTop = $("messages").scrollHeight;
   return row.querySelector(".bubble");
+}
+
+function prettyTitle(t) {
+  // Tên tệp -> tên dễ đọc: "Chuong_05_Mang-Con Tro" -> "Giáo trình C++ · Chương 05 · Mang-Con Tro"
+  t = String(t || "");
+  const m = t.match(/^Chuong_(\d+)_(.*)$/);
+  if (m) return `Giáo trình C++ · Chương ${m[1]} · ${m[2].replace(/_/g, " ")}`;
+  return t.replace(/_/g, " ");
 }
 
 function escapeHtml(s) {
@@ -237,12 +245,12 @@ function renderAnswer(bubble, data) {
   const id = "a" + Math.random().toString(36).slice(2, 8);
   let html = DOMPurify.sanitize(marked.parse(data.answer || ""));
   // [1] -> nút trích dẫn bấm được (không đổi chỉ số mảng như a[1] trong khối mã).
-  html = html.replace(/(^|[^\w\]])\[(\d{1,2})\](?![^<]*<\/code>)/g,
-    (m, pre, n) => `${pre}<button class="cite" data-target="${id}-${n}" type="button">${n}</button>`);
+  html = html.replace(/(?<!\w)\[(\d{1,2})\](?![^<]*<\/code>)/g,
+    (m, n) => `<button class="cite" data-target="${id}-${n}" type="button">${n}</button>`);
   bubble.innerHTML = html;
 
   bubble.querySelectorAll("pre code").forEach((el) => {
-    hljs.highlightElement(el);
+    if (window.hljs) hljs.highlightElement(el);
     const btn = document.createElement("button");
     btn.className = "copy"; btn.type = "button"; btn.textContent = "Sao chép";
     btn.onclick = () => navigator.clipboard.writeText(el.innerText).then(() => { btn.textContent = "Đã chép ✓"; });
@@ -265,7 +273,7 @@ function renderAnswer(bubble, data) {
       const det = document.createElement("details");
       det.className = "src" + (s.cited ? " cited" : "");
       det.id = `${id}-${s.n}`;
-      det.innerHTML = `<summary><span class="n">${s.n}</span><span>${escapeHtml(s.title || "")}</span><span class="pg">trang ${s.page}</span></summary><p>${escapeHtml(s.snippet || "")}…</p>`;
+      det.innerHTML = `<summary><span class="n">${s.n}</span><span>${escapeHtml(prettyTitle(s.title))}</span><span class="pg">trang ${s.page}</span></summary><p>${escapeHtml(s.snippet || "")}…</p>`;
       box.appendChild(det);
     }
     bubble.appendChild(box);
